@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas，唐佳怡女士 · 3D 极光羽翼粒子圣诞树</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #040b18;
+      --ice-glow: #7dd3fc;
+      --frost-white: #f0f9ff;
+      --glass-bg: rgba(8, 22, 46, 0.56);
+      --glass-border: rgba(186, 230, 253, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 22%, #0e2952 0%, #07152e 48%, #030812 100%);
+      color: var(--frost-white);
+      font-family: "PingFang SC", "Noto Sans SC", "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #scene-canvas:active {
+      cursor: grabbing;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 40px rgba(2, 10, 26, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .greeting-title {
+      font-family: "Georgia", "Songti SC", "STSong", serif;
+      letter-spacing: 0.06em;
+      text-shadow:
+        0 0 18px rgba(125, 211, 252, 0.72),
+        0 0 42px rgba(56, 189, 248, 0.42),
+        0 2px 12px rgba(2, 8, 23, 0.85);
+    }
+
+    .wish-float {
+      position: fixed;
+      left: 50%;
+      bottom: 24%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(14, 41, 82, 0.72);
+      border: 1px solid rgba(186, 230, 253, 0.45);
+      color: #f0f9ff;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 28px rgba(125, 211, 252, 0.35);
+      animation: wishRise 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 40;
+      white-space: nowrap;
+    }
+
+    @keyframes wishRise {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 16px) scale(0.94);
+      }
+      16% {
+        opacity: 1;
+        transform: translate(-50%, -8px) scale(1);
+      }
+      80% {
+        opacity: 1;
+        transform: translate(-50%, -78px) scale(1.02);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -118px) scale(0.96);
+      }
+    }
+
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+
+    .hud-hidden .hud-fade {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+    }
+
+    .hud-fade {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+  </style>
+</head>
+<body class="mode-showcase">
+  <canvas id="scene-canvas"></canvas>
+
+  <!-- Top Bar: Mode Switcher & Utility Controls -->
+  <header class="hud-fade fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="glass pointer-events-auto inline-flex items-center rounded-full p-1 text-xs sm:text-sm">
+      <button id="btn-mode-showcase" type="button" class="px-3.5 py-1.5 rounded-full font-medium transition bg-sky-400/25 text-sky-100 border border-sky-300/40">
+        基础展示版
+      </button>
+      <button id="btn-mode-interactive" type="button" class="px-3.5 py-1.5 rounded-full font-medium transition text-sky-200/75 hover:text-white border border-transparent">
+        个性化互动版
+      </button>
+    </div>
+
+    <div class="glass pointer-events-auto flex items-center gap-1.5 rounded-full px-2 py-1 text-xs">
+      <button id="btn-audio" type="button" class="px-2.5 py-1 rounded-full hover:bg-sky-400/20 text-sky-100 transition" title="切换圣诞音乐盒">
+        ♪ 音乐：关
+      </button>
+      <button id="btn-burst" type="button" class="px-2.5 py-1 rounded-full hover:bg-sky-400/20 text-sky-100 transition" title="释放光羽烟花">
+        ✦ 绽放
+      </button>
+      <button id="btn-hud" type="button" class="px-2.5 py-1 rounded-full hover:bg-sky-400/20 text-sky-100 transition" title="隐藏/显示界面 (H)">
+        隐藏界面
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero Greeting Overlay -->
+  <div class="hud-fade fixed top-16 sm:top-20 inset-x-0 z-20 flex flex-col items-center text-center px-4 pointer-events-none">
+    <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[11px] tracking-widest uppercase text-sky-200/90 bg-sky-950/50 border border-sky-300/25 mb-2">
+      <span>Polar Feather Edition</span>
+    </div>
+    <h1 id="greeting-display" class="greeting-title text-2xl sm:text-4xl md:text-5xl font-semibold text-white">
+      Merry Christmas，唐佳怡女士
+    </h1>
+    <p id="subwish-display" class="mt-1.5 text-xs sm:text-sm text-sky-100/80 tracking-wide max-w-xl">
+      愿极光与羽翼伴你冬夜生辉，岁岁常欢愉，万事皆胜意
+    </p>
+  </div>
+
+  <!-- Interactive Mode Control Drawer -->
+  <aside id="interactive-panel" class="hud-fade hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[94vw] max-w-3xl glass rounded-2xl p-3.5 sm:p-4 text-xs sm:text-sm">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+      <div>
+        <div class="text-[11px] text-sky-200/75 mb-1.5">粒子形态</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-morph="tree" class="morph-btn py-1.5 rounded-lg bg-sky-400/25 border border-sky-300/50 text-white font-medium">圣诞树</button>
+          <button type="button" data-morph="nebula" class="morph-btn py-1.5 rounded-lg bg-slate-900/55 border border-sky-200/15 text-sky-100/80 hover:border-sky-300/40">星云散开</button>
+          <button type="button" data-morph="vortex" class="morph-btn py-1.5 rounded-lg bg-slate-900/55 border border-sky-200/15 text-sky-100/80 hover:border-sky-300/40">羽翼旋涡</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[11px] text-sky-200/75 mb-1.5">蓝白配色主题</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-theme="polar" class="theme-btn py-1.5 rounded-lg bg-sky-400/25 border border-sky-300/50 text-white font-medium">极地蓝白</button>
+          <button type="button" data-theme="glacier" class="theme-btn py-1.5 rounded-lg bg-slate-900/55 border border-sky-200/15 text-sky-100/80 hover:border-sky-300/40">冰晶银蓝</button>
+          <button type="button" data-theme="aurora" class="theme-btn py-1.5 rounded-lg bg-slate-900/55 border border-sky-200/15 text-sky-100/80 hover:border-sky-300/40">深海极光</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <label class="block">
+          <div class="flex justify-between text-[11px] text-sky-200/75 mb-1">
+            <span>雪花大小/量</span>
+            <span id="snow-val">100%</span>
+          </div>
+          <input id="slider-snow" type="range" min="30" max="180" value="100" class="w-full" />
+        </label>
+        <label class="block">
+          <div class="flex justify-between text-[11px] text-sky-200/75 mb-1">
+            <span>羽翼密度</span>
+            <span id="feather-val">100%</span>
+          </div>
+          <input id="slider-feather" type="range" min="20" max="180" value="100" class="w-full" />
+        </label>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input
+        id="input-recipient"
+        type="text"
+        value="Merry Christmas，唐佳怡女士"
+        placeholder="主祝福语"
+        class="flex-1 rounded-xl bg-slate-950/60 border border-sky-200/25 px-3 py-1.5 text-white placeholder-sky-200/40 focus:outline-none focus:border-sky-300"
+      />
+      <input
+        id="input-wish"
+        type="text"
+        value="愿极光与羽翼伴你冬夜生辉，岁岁常欢愉，万事皆胜意"
+        placeholder="写一句想送给她的圣诞寄语..."
+        class="flex-[1.3] rounded-xl bg-slate-950/60 border border-sky-200/25 px-3 py-1.5 text-white placeholder-sky-200/40 focus:outline-none focus:border-sky-300"
+      />
+      <button id="btn-send-wish" type="button" class="rounded-xl bg-sky-400/30 hover:bg-sky-400/45 border border-sky-300/50 px-4 py-1.5 font-medium text-white transition whitespace-nowrap">
+        放飞祝福
+      </button>
+    </div>
+  </aside>
+
+  <!-- Showcase Mode Compact Footer Hint -->
+  <footer id="showcase-hint" class="hud-fade fixed bottom-4 inset-x-0 z-20 flex justify-center pointer-events-none px-4">
+    <div class="glass rounded-full px-4 py-1.5 text-[11px] sm:text-xs text-sky-100/80">
+      拖拽旋转 · 滚轮缩放 · 双击爱心触发光羽共鸣
+    </div>
+  </footer>
+
+  <!-- WebGL Fallback -->
+  <div id="fallback-box" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-950/95 text-center">
+    <div class="glass max-w-md rounded-2xl p-6">
+      <h2 class="text-xl font-semibold text-sky-200 mb-2">Merry Christmas，唐佳怡女士</h2>
+      <p class="text-sm text-sky-100/80">当前浏览器暂未启用 WebGL 3D 加速，请开启硬件加速或更换现代浏览器查看完整 3D 粒子圣诞树。</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("scene-canvas");
+      const fallbackBox = document.getElementById("fallback-box");
+
+      if (!window.THREE) {
+        fallbackBox.classList.remove("hidden");
+        return;
+      }
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance"
+        });
+      } catch (e) {
+        fallbackBox.classList.remove("hidden");
+        return;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x051126, 0.016);
+
+      const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 220);
+      camera.position.set(0, 5.2, 24);
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0x93c5fd, 0.9);
+      scene.add(ambientLight);
+
+      const coreLight = new THREE.PointLight(0x7dd3fc, 2.8, 45);
+      coreLight.position.set(0, 6.5, 0);
+      scene.add(coreLight);
+
+      const heartLight = new THREE.PointLight(0xe0f2fe, 4.2, 26);
+      heartLight.position.set(0, 12.6, 0);
+      scene.add(heartLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+      rimLight.position.set(-10, 14, -12);
+      scene.add(rimLight);
+
+      // Color Themes (Blue & White focused)
+      const THEMES = {
+        polar: {
+          bg: [0x38bdf8, 0xbae6fd, 0xffffff, 0x0284c7],
+          heart: 0xe0f2fe,
+          heartEmissive: 0x38bdf8,
+          ribbonA: 0xe0f2fe,
+          ribbonB: 0x38bdf8
+        },
+        glacier: {
+          bg: [0x93c5fd, 0xf0f9ff, 0xe2e8f0, 0x60a5fa],
+          heart: 0xf8fafc,
+          heartEmissive: 0x7dd3fc,
+          ribbonA: 0xffffff,
+          ribbonB: 0x93c5fd
+        },
+        aurora: {
+          bg: [0x0ea5e9, 0x67e8f9, 0xf0f9ff, 0x1d4ed8],
+          heart: 0xcffafe,
+          heartEmissive: 0x0ea5e9,
+          ribbonA: 0x67e8f9,
+          ribbonB: 0xe0f2fe
+        }
+      };
+
+      let currentThemeKey = "polar";
+      let currentMorph = "tree";
+      let morphBlend = 0; // 0 = tree, 1 = nebula, 2 = vortex
+      let targetMorphValue = 0;
+      let snowScale = 1.0;
+      let featherScale = 1.0;
+      let pulseEnergy = 0;
+
+      // Procedural Textures
+      function createGlowTexture() {
+        const c = document.createElement("canvas");
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext("2d");
+        const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+        g.addColorStop(0, "rgba(255,255,255,1)");
+        g.addColorStop(0.25, "rgba(224,242,254,0.92)");
+        g.addColorStop(0.58, "rgba(56,189,248,0.35)");
+        g.addColorStop(1, "rgba(56,189,248,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createSnowflakeTexture() {
+        const c = document.createElement("canvas");
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext("2d");
+        ctx.translate(64, 64);
+
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 58);
+        glow.addColorStop(0, "rgba(240,249,255,0.95)");
+        glow.addColorStop(0.45, "rgba(125,211,252,0.35)");
+        glow.addColorStop(1, "rgba(125,211,252,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 58, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineCap = "round";
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 3);
+          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -46);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.8;
+          for (const dist of [18, 32]) {
+            ctx.beginPath();
+            ctx.moveTo(0, -dist);
+            ctx.lineTo(-11, -dist - 10);
+            ctx.moveTo(0, -dist);
+            ctx.lineTo(11, -dist - 10);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createFeatherTexture() {
+        const c = document.createElement("canvas");
+        c.width = 128;
+        c.height = 256;
+        const ctx = c.getContext("2d");
+        ctx.translate(64, 128);
+
+        // Soft plume silhouette
+        const grad = ctx.createLinearGradient(0, -115, 0, 115);
+        grad.addColorStop(0, "rgba(255,255,255,0.05)");
+        grad.addColorStop(0.2, "rgba(240,249,255,0.96)");
+        grad.addColorStop(0.75, "rgba(186,230,253,0.86)");
+        grad.addColorStop(1, "rgba(125,211,252,0)");
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, -116);
+        ctx.bezierCurveTo(44, -74, 48, 28, 0, 114);
+        ctx.bezierCurveTo(-48, 28, -44, -74, 0, -116);
+        ctx.closePath();
+        ctx.fill();
+
+        // Feather barbs
+        ctx.strokeStyle = "rgba(255,255,255,0.52)";
+        ctx.lineWidth = 1.6;
+        for (let y = -86; y <= 76; y += 14) {
+          const span = Math.sin(((y + 116) / 232) * Math.PI) * 34;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(-span, y - 9);
+          ctx.moveTo(0, y);
+          ctx.lineTo(span, y - 9);
+          ctx.stroke();
+        }
+
+        // Shaft
+        ctx.strokeStyle = "rgba(255,255,255,0.95)";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -112);
+        ctx.lineTo(0, 122);
+        ctx.stroke();
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      const glowTex = createGlowTexture();
+      const snowTex = createSnowflakeTexture();
+      const featherTex = createFeatherTexture();
+
+      // Root group for tree + heart + ribbons
+      const treeRoot = new THREE.Group();
+      scene.add(treeRoot);
+
+      // 1. Main 3D Particle Christmas Tree (with 3 morph targets)
+      const TREE_COUNT = 5400;
+      const posTree = new Float32Array(TREE_COUNT * 3);
+      const posNebula = new Float32Array(TREE_COUNT * 3);
+      const posVortex = new Float32Array(TREE_COUNT * 3);
+      const posCurrent = new Float32Array(TREE_COUNT * 3);
+      const colArray = new Float32Array(TREE_COUNT * 3);
+      const phaseArray = new Float32Array(TREE_COUNT);
+
+      const paletteColors = [
+        new THREE.Color(0x38bdf8),
+        new THREE.Color(0xbae6fd),
+        new THREE.Color(0xffffff),
+        new THREE.Color(0x0284c7)
+      ];
+
+      for (let i = 0; i < TREE_COUNT; i++) {
+        const t = i / TREE_COUNT;
+        const height = 11.4;
+        const y = t * height - 4.2;
+
+        // Tiered conifer silhouette + golden spiral density
+        const tierWave = 1 + 0.14 * Math.sin(t * Math.PI * 13);
+        const baseRadius = (1 - Math.pow(t, 0.86)) * 5.3 * tierWave;
+        const shellBias = Math.pow(Math.random(), 0.42);
+        const radius = baseRadius * shellBias;
+        const angle = i * 2.3999632 + (Math.random() - 0.5) * 0.25;
+
+        posTree[i * 3] = Math.cos(angle) * radius;
+        posTree[i * 3 + 1] = y;
+        posTree[i * 3 + 2] = Math.sin(angle) * radius;
+
+        // Nebula scatter
+        const nR = 5.5 + Math.random() * 14;
+        const nTheta = Math.random() * Math.PI * 2;
+        const nPhi = Math.acos(2 * Math.random() - 1);
+        posNebula[i * 3] = nR * Math.sin(nPhi) * Math.cos(nTheta);
+        posNebula[i * 3 + 1] = nR * Math.cos(nPhi) * 0.72 + 3.2;
+        posNebula[i * 3 + 2] = nR * Math.sin(nPhi) * Math.sin(nTheta);
+
+        // Feather vortex
+        const vAngle = t * Math.PI * 10 + (i % 3) * ((Math.PI * 2) / 3);
+        const vRadius = 2.2 + Math.pow(t, 0.7) * 6.8 + (Math.random() - 0.5) * 1.4;
+        posVortex[i * 3] = Math.cos(vAngle) * vRadius;
+        posVortex[i * 3 + 1] = y + Math.sin(i * 0.7) * 0.6;
+        posVortex[i * 3 + 2] = Math.sin(vAngle) * vRadius;
+
+        posCurrent[i * 3] = posTree[i * 3];
+        posCurrent[i * 3 + 1] = posTree[i * 3 + 1];
+        posCurrent[i * 3 + 2] = posTree[i * 3 + 2];
+
+        const col = paletteColors[i % paletteColors.length].clone();
+        if (Math.random() > 0.76) col.lerp(new THREE.Color(0xffffff), 0.65);
+        colArray[i * 3] = col.r;
+        colArray[i * 3 + 1] = col.g;
+        colArray[i * 3 + 2] = col.b;
+        phaseArray[i] = Math.random() * Math.PI * 2;
+      }
+
+      const treeGeo = new THREE.BufferGeometry();
+      treeGeo.setAttribute("position", new THREE.BufferAttribute(posCurrent, 3));
+      treeGeo.setAttribute("color", new THREE.BufferAttribute(colArray, 3));
+
+      const treeMat = new THREE.PointsMaterial({
+        size: 0.29,
+        map: glowTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.94,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const treePoints = new THREE.Points(treeGeo, treeMat);
+      treeRoot.add(treePoints);
+
+      // 2. Luminous Double Ribbon Spirals
+      function createRibbon(turns, radiusScale, colorHex, count) {
+        const positions = new Float32Array(count * 3);
+        const baseData = [];
+        for (let i = 0; i < count; i++) {
+          const u = i / count;
+          const y = u * 11.5 - 4.2;
+          const r = (1 - u * 0.92) * 5.65 * radiusScale;
+          const theta = u * Math.PI * 2 * turns;
+          const x = Math.cos(theta) * r;
+          const z = Math.sin(theta) * r;
+          positions[i * 3] = x;
+          positions[i * 3 + 1] = y;
+          positions[i * 3 + 2] = z;
+          baseData.push({ u, theta, radiusScale });
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.PointsMaterial({
+          size: 0.36,
+          color: colorHex,
+          map: glowTex,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const pts = new THREE.Points(geo, mat);
+        pts.userData = { baseData };
+        return pts;
+      }
+
+      const ribbonA = createRibbon(5.5, 1.02, 0xe0f2fe, 900);
+      const ribbonB = createRibbon(5.5, 1.06, 0x38bdf8, 700);
+      treeRoot.add(ribbonA, ribbonB);
+
+      // 3. Glowing Heart on Top (Replacing Star)
+      const heartShape = new THREE.Shape();
+      heartShape.moveTo(0, 0.55);
+      heartShape.bezierCurveTo(0, 1.15, -0.95, 1.45, -1.25, 0.72);
+      heartShape.bezierCurveTo(-1.55, 0.02, -0.78, -0.68, 0, -1.35);
+      heartShape.bezierCurveTo(0.78, -0.68, 1.55, 0.02, 1.25, 0.72);
+      heartShape.bezierCurveTo(0.95, 1.45, 0, 1.15, 0, 0.55);
+
+      const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+        depth: 0.52,
+        bevelEnabled: true,
+        bevelSegments: 6,
+        steps: 2,
+        bevelSize: 0.16,
+        bevelThickness: 0.16
+      });
+      heartGeo.center();
+
+      const heartMat = new THREE.MeshStandardMaterial({
+        color: 0xe0f2fe,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 1.55,
+        roughness: 0.18,
+        metalness: 0.35
+      });
+
+      const heartGroup = new THREE.Group();
+      heartGroup.position.set(0, 8.55, 0);
+      const heartMesh = new THREE.Mesh(heartGeo, heartMat);
+      heartMesh.scale.setScalar(0.95);
+      heartGroup.add(heartMesh);
+
+      // Orbiting halo particles around the glowing heart
+      const haloCount = 260;
+      const haloPos = new Float32Array(haloCount * 3);
+      const haloAngles = new Float32Array(haloCount);
+      for (let i = 0; i < haloCount; i++) {
+        const a = (i / haloCount) * Math.PI * 2;
+        haloAngles[i] = a;
+        const r = 1.85 + Math.sin(i * 5.3) * 0.28;
+        haloPos[i * 3] = Math.cos(a) * r;
+        haloPos[i * 3 + 1] = Math.sin(a * 2) * 0.55;
+        haloPos[i * 3 + 2] = Math.sin(a) * r;
+      }
+      const haloGeo = new THREE.BufferGeometry();
+      haloGeo.setAttribute("position", new THREE.BufferAttribute(haloPos, 3));
+      const haloMat = new THREE.PointsMaterial({
+        size: 0.26,
+        color: 0xffffff,
+        map: glowTex,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const heartHalo = new THREE.Points(haloGeo, haloMat);
+      heartGroup.add(heartHalo);
+      treeRoot.add(heartGroup);
+
+      // 4. Feather Effect (Instanced 3D Feathers attached around & drifting from the tree)
+      const MAX_FEATHERS = 220;
+      const featherPlaneGeo = new THREE.PlaneGeometry(0.62, 1.38);
+      const featherMat = new THREE.MeshBasicMaterial({
+        map: featherTex,
+        color: 0xf0f9ff,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const featherInstanced = new THREE.InstancedMesh(featherPlaneGeo, featherMat, MAX_FEATHERS);
+      scene.add(featherInstanced);
+
+      const featherStates = [];
+      for (let i = 0; i < MAX_FEATHERS; i++) {
+        const isAttached = i < 110;
+        const t = Math.random();
+        const radius = isAttached ? (1 - t * 0.86) * 5.6 + 0.35 : 3 + Math.random() * 11;
+        const angle = Math.random() * Math.PI * 2;
+        featherStates.push({
+          isAttached,
+          angle,
+          radius,
+          y: isAttached ? t * 11.2 - 4.0 : Math.random() * 18 - 5,
+          speedY: isAttached ? 0.004 : 0.012 + Math.random() * 0.018,
+          rotSpeed: (Math.random() - 0.5) * 0.025,
+          phase: Math.random() * Math.PI * 2,
+          scale: 0.55 + Math.random() * 0.85
+        });
+      }
+
+      // 5. Prominent, Larger Snowflakes
+      const MAX_SNOW = 1400;
+      const snowPos = new Float32Array(MAX_SNOW * 3);
+      const snowVel = new Float32Array(MAX_SNOW);
+      const snowPhase = new Float32Array(MAX_SNOW);
+      for (let i = 0; i < MAX_SNOW; i++) {
+        snowPos[i * 3] = (Math.random() - 0.5) * 44;
+        snowPos[i * 3 + 1] = Math.random() * 28 - 4;
+        snowPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+        snowVel[i] = 0.022 + Math.random() * 0.042;
+        snowPhase[i] = Math.random() * Math.PI * 2;
+      }
+      const snowGeo = new THREE.BufferGeometry();
+      snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
+      const snowMat = new THREE.PointsMaterial({
+        size: 0.86,
+        map: snowTex,
+        color: 0xf0f9ff,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const snowPoints = new THREE.Points(snowGeo, snowMat);
+      scene.add(snowPoints);
+
+      // 6. Burst Sparks (for interactive celebration)
+      const BURST_COUNT = 260;
+      const burstPos = new Float32Array(BURST_COUNT * 3);
+      const burstVel = new Float32Array(BURST_COUNT * 3);
+      let burstLife = 0;
+      for (let i = 0; i < BURST_COUNT * 3; i++) burstPos[i] = 999;
+      const burstGeo = new THREE.BufferGeometry();
+      burstGeo.setAttribute("position", new THREE.BufferAttribute(burstPos, 3));
+      const burstMat = new THREE.PointsMaterial({
+        size: 0.48,
+        color: 0xbae6fd,
+        map: glowTex,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const burstPoints = new THREE.Points(burstGeo, burstMat);
+      scene.add(burstPoints);
+
+      function triggerBurst(originY = 8.5) {
+        burstLife = 1.0;
+        for (let i = 0; i < BURST_COUNT; i++) {
+          burstPos[i * 3] = 0;
+          burstPos[i * 3 + 1] = originY;
+          burstPos[i * 3 + 2] = 0;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const speed = 0.08 + Math.random() * 0.24;
+          burstVel[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
+          burstVel[i * 3 + 1] = Math.cos(phi) * speed + 0.05;
+          burstVel[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
+        }
+        pulseEnergy = 1.0;
+      }
+
+      // Pointer Orbit & Double-Click Heart Resonance
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+      let rotY = 0;
+      let rotX = 0.08;
+      let targetZoom = 24;
+      let currentZoom = 24;
+
+      canvas.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        rotY += dx * 0.0075;
+        rotX = Math.max(-0.45, Math.min(0.65, rotX + dy * 0.005));
+      });
+
+      window.addEventListener("pointerup", () => {
+        isDragging = false;
+      });
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        targetZoom = Math.max(12, Math.min(38, targetZoom + e.deltaY * 0.014));
+      }, { passive: false });
+
+      canvas.addEventListener("dblclick", () => {
+        triggerBurst(8.55);
+        spawnWishToast("✦ 爱心光羽共鸣 · Merry Christmas，唐佳怡女士");
+      });
+
+      // Synthesized Web Audio Christmas Chime
+      let audioCtx = null;
+      let audioTimer = null;
+      let audioOn = false;
+      const melody = [
+        [659.25, 0.35], [659.25, 0.35], [659.25, 0.7],
+        [659.25, 0.35], [659.25, 0.35], [659.25, 0.7],
+        [659.25, 0.35], [783.99, 0.35], [523.25, 0.45], [587.33, 0.25], [659.25, 0.9]
+      ];
+      let noteIdx = 0;
+
+      function playChimeNote() {
+        if (!audioOn || !audioCtx) return;
+        const [freq, dur] = melody[noteIdx % melody.length];
+        noteIdx++;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur * 1.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur * 1.5);
+        audioTimer = setTimeout(playChimeNote, dur * 1000);
+      }
+
+      document.getElementById("btn-audio").addEventListener("click", () => {
+        if (!audioOn) {
+          if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          audioOn = true;
+          document.getElementById("btn-audio").textContent = "♪ 音乐：开";
+          playChimeNote();
+        } else {
+          audioOn = false;
+          clearTimeout(audioTimer);
+          document.getElementById("btn-audio").textContent = "♪ 音乐：关";
+        }
+      });
+
+      // UI Mode Switching
+      const btnShowcase = document.getElementById("btn-mode-showcase");
+      const btnInteractive = document.getElementById("btn-mode-interactive");
+      const interactivePanel = document.getElementById("interactive-panel");
+      const showcaseHint = document.getElementById("showcase-hint");
+
+      function setMode(mode) {
+        const isInteractive = mode === "interactive";
+        interactivePanel.classList.toggle("hidden", !isInteractive);
+        showcaseHint.classList.toggle("hidden", isInteractive);
+
+        btnInteractive.className = isInteractive
+          ? "px-3.5 py-1.5 rounded-full font-medium transition bg-sky-400/25 text-sky-100 border border-sky-300/40"
+          : "px-3.5 py-1.5 rounded-full font-medium transition text-sky-200/75 hover:text-white border border-transparent";
+
+        btnShowcase.className = !isInteractive
+          ? "px-3.5 py-1.5 rounded-full font-medium transition bg-sky-400/25 text-sky-100 border border-sky-300/40"
+          : "px-3.5 py-1.5 rounded-full font-medium transition text-sky-200/75 hover:text-white border border-transparent";
+      }
+
+      btnShowcase.addEventListener("click", () => setMode("showcase"));
+      btnInteractive.addEventListener("click", () => setMode("interactive"));
+
+      // Morph Buttons
+      const morphTargetMap = { tree: 0, nebula: 1, vortex: 2 };
+      document.querySelectorAll(".morph-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentMorph = btn.dataset.morph;
+          targetMorphValue = morphTargetMap[currentMorph] ?? 0;
+          document.querySelectorAll(".morph-btn").forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? "morph-btn py-1.5 rounded-lg bg-sky-400/25 border border-sky-300/50 text-white font-medium"
+              : "morph-btn py-1.5 rounded-lg bg-slate-900/55 border border-sky-200/15 text-sky-100/80 hover:border-sky-300/40";
+          });
+        });
+      });
+
+      // Theme Buttons
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.theme;
+          const theme = THEMES[key];
+          if (!theme) return;
+          currentThemeKey = key;
+
+          document.querySelectorAll(".theme-btn").forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? "theme-btn py-1.5 rounded-lg bg-sky-400/25 border border-sky-300/50 text-white font-medium"
+              : "theme-btn py-1.5 rounded-lg bg-slate-900/55 border border-sky-200/15 text-sky-100/80 hover:border-sky-300/40";
+          });
+
+          heartMat.color.setHex(theme.heart);
+          heartMat.emissive.setHex(theme.heartEmissive);
+          ribbonA.material.color.setHex(theme.ribbonA);
+          ribbonB.material.color.setHex(theme.ribbonB);
+
+          const cols = treeGeo.attributes.color.array;
+          const hexColors = theme.bg.map((h) => new THREE.Color(h));
+          for (let i = 0; i < TREE_COUNT; i++) {
+            const c = hexColors[i % hexColors.length];
+            cols[i * 3] = c.r;
+            cols[i * 3 + 1] = c.g;
+            cols[i * 3 + 2] = c.b;
+          }
+          treeGeo.attributes.color.needsUpdate = true;
+        });
+      });
+
+      // Sliders
+      const sliderSnow = document.getElementById("slider-snow");
+      const sliderFeather = document.getElementById("slider-feather");
+      const snowVal = document.getElementById("snow-val");
+      const featherVal = document.getElementById("feather-val");
+
+      sliderSnow.addEventListener("input", () => {
+        snowScale = Number(sliderSnow.value) / 100;
+        snowVal.textContent = `${sliderSnow.value}%`;
+        snowMat.size = 0.86 * (0.65 + snowScale * 0.65);
+        snowGeo.setDrawRange(0, Math.min(MAX_SNOW, Math.floor(MAX_SNOW * Math.min(1.4, snowScale))));
+      });
+
+      sliderFeather.addEventListener("input", () => {
+        featherScale = Number(sliderFeather.value) / 100;
+        featherVal.textContent = `${sliderFeather.value}%`;
+      });
+
+      // Wish / Greeting Customization
+      const inputRecipient = document.getElementById("input-recipient");
+      const inputWish = document.getElementById("input-wish");
+      const greetingDisplay = document.getElementById("greeting-display");
+      const subwishDisplay = document.getElementById("subwish-display");
+
+      inputRecipient.addEventListener("input", () => {
+        greetingDisplay.textContent = inputRecipient.value.trim() || "Merry Christmas，唐佳怡女士";
+      });
+
+      inputWish.addEventListener("input", () => {
+        subwishDisplay.textContent = inputWish.value.trim() || "愿极光与羽翼伴你冬夜生辉";
+      });
+
+      function spawnWishToast(text) {
+        const el = document.createElement("div");
+        el.className = "wish-float";
+        el.textContent = text;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 3300);
+      }
+
+      document.getElementById("btn-send-wish").addEventListener("click", () => {
+        const msg = inputWish.value.trim() || "Merry Christmas，唐佳怡女士";
+        spawnWishToast(`❄ ${msg}`);
+        triggerBurst(8.55);
+      });
+
+      document.getElementById("btn-burst").addEventListener("click", () => {
+        triggerBurst(8.55);
+        spawnWishToast("✦ 极光羽翼绽放 · 圣诞快乐");
+      });
+
+      // HUD Toggle
+      function toggleHud() {
+        document.body.classList.toggle("hud-hidden");
+        const hidden = document.body.classList.contains("hud-hidden");
+        document.getElementById("btn-hud").textContent = hidden ? "显示界面" : "隐藏界面";
+      }
+      document.getElementById("btn-hud").addEventListener("click", toggleHud);
+      window.addEventListener("keydown", (e) => {
+        if (e.key.toLowerCase() === "h") toggleHud();
+      });
+
+      // Resize
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Animation Loop
+      const dummy = new THREE.Object3D();
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        // Smooth morph interpolation
+        morphBlend += (targetMorphValue - morphBlend) * Math.min(1, dt * 3.2);
+        const t1 = Math.max(0, Math.min(1, morphBlend));
+        const t2 = Math.max(0, Math.min(1, morphBlend - 1));
+
+        const posAttr = treeGeo.attributes.position.array;
+        for (let i = 0; i < TREE_COUNT; i++) {
+          const i3 = i * 3;
+          const ax = posTree[i3] + (posNebula[i3] - posTree[i3]) * t1;
+          const ay = posTree[i3 + 1] + (posNebula[i3 + 1] - posTree[i3 + 1]) * t1;
+          const az = posTree[i3 + 2] + (posNebula[i3 + 2] - posTree[i3 + 2]) * t1;
+
+          posAttr[i3] = ax + (posVortex[i3] - ax) * t2;
+          posAttr[i3 + 1] = ay + (posVortex[i3 + 1] - ay) * t2 + Math.sin(elapsed * 2 + phaseArray[i]) * 0.015;
+          posAttr[i3 + 2] = az + (posVortex[i3 + 2] - az) * t2;
+        }
+        treeGeo.attributes.position.needsUpdate = true;
+
+        // Auto-orbit + manual drag
+        if (!isDragging) rotY += dt * 0.28;
+        currentZoom += (targetZoom - currentZoom) * Math.min(1, dt * 6);
+
+        treeRoot.rotation.y = rotY;
+        treeRoot.rotation.x = rotX * 0.35;
+        camera.position.z = currentZoom;
+        camera.position.y = 4.6 + rotX * 6.5;
+        camera.lookAt(0, 3.3, 0);
+
+        // Heart pulse & rotation
+        pulseEnergy = Math.max(0, pulseEnergy - dt * 1.1);
+        const beat = 1 + Math.sin(elapsed * 3.4) * 0.08 + pulseEnergy * 0.28;
+        heartMesh.scale.setScalar(0.95 * beat);
+        heartMesh.rotation.y = Math.sin(elapsed * 1.1) * 0.35;
+        heartHalo.rotation.y = -elapsed * 1.4;
+        heartMat.emissiveIntensity = 1.45 + Math.sin(elapsed * 3.4) * 0.35 + pulseEnergy * 1.4;
+
+        // Ribbons subtle shimmer
+        ribbonA.rotation.y = elapsed * 0.42;
+        ribbonB.rotation.y = -elapsed * 0.26;
+
+        // Feathers update
+        const activeFeathers = Math.min(MAX_FEATHERS, Math.floor(140 * featherScale));
+        featherInstanced.count = activeFeathers;
+        for (let i = 0; i < activeFeathers; i++) {
+          const f = featherStates[i];
+          if (f.isAttached) {
+            f.angle += dt * 0.22;
+            const sway = Math.sin(elapsed * 1.8 + f.phase) * 0.35;
+            dummy.position.set(
+              Math.cos(f.angle) * (f.radius + sway),
+              f.y + Math.sin(elapsed * 1.4 + f.phase) * 0.25,
+              Math.sin(f.angle) * (f.radius + sway)
+            );
+            dummy.rotation.set(0.4 + sway * 0.5, -f.angle + Math.PI / 2, Math.cos(elapsed * 1.6 + f.phase) * 0.45);
+          } else {
+            f.y -= f.speedY * 26 * dt;
+            f.angle += dt * 0.45;
+            if (f.y < -7.5) f.y = 14.5;
+            const driftX = Math.sin(elapsed * 0.8 + f.phase) * 1.6;
+            dummy.position.set(
+              Math.cos(f.angle) * f.radius + driftX,
+              f.y,
+              Math.sin(f.angle) * f.radius
+            );
+            dummy.rotation.set(elapsed * 0.7 + f.phase, f.angle, Math.sin(elapsed * 2.1 + f.phase) * 0.8);
+          }
+          dummy.scale.setScalar(f.scale * (0.85 + Math.min(0.5, featherScale * 0.25)));
+          dummy.updateMatrix();
+          featherInstanced.setMatrixAt(i, dummy.matrix);
+        }
+        featherInstanced.instanceMatrix.needsUpdate = true;
+
+        // Snowflakes update
+        const sArr = snowGeo.attributes.position.array;
+        const windSpeed = 0.65 + snowScale * 0.45;
+        for (let i = 0; i < MAX_SNOW; i++) {
+          const i3 = i * 3;
+          sArr[i3 + 1] -= snowVel[i] * 28 * dt * windSpeed;
+          sArr[i3] += Math.sin(elapsed * 0.9 + snowPhase[i]) * dt * 1.6;
+          sArr[i3 + 2] += Math.cos(elapsed * 0.7 + snowPhase[i]) * dt * 1.2;
+          if (sArr[i3 + 1] < -7.5) {
+            sArr[i3 + 1] = 21.5;
+            sArr[i3] = (Math.random() - 0.5) * 44;
+            sArr[i3 + 2] = (Math.random() - 0.5) * 44;
+          }
+        }
+        snowGeo.attributes.position.needsUpdate = true;
+
+        // Burst update
+        if (burstLife > 0) {
+          burstLife = Math.max(0, burstLife - dt * 0.95);
+          const bArr = burstGeo.attributes.position.array;
+          for (let i = 0; i < BURST_COUNT; i++) {
+            const i3 = i * 3;
+            bArr[i3] += burstVel[i3] * 18 * dt;
+            bArr[i3 + 1] += burstVel[i3 + 1] * 18 * dt;
+            bArr[i3 + 2] += burstVel[i3 + 2] * 18 * dt;
+            burstVel[i3 + 1] -= 0.14 * dt;
+          }
+          burstGeo.attributes.position.needsUpdate = true;
+          burstMat.opacity = burstLife;
+        } else {
+          burstMat.opacity = 0;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
